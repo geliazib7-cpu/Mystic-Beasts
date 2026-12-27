@@ -1,4 +1,4 @@
-const C="mystic-beasts-v1";
+const C="mystic-beasts-v3";
 const FILES=["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png"];
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("mystic-beasts-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

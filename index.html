@@ -42,6 +42,11 @@ nav button.gap{margin-top:12px}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 td,th{padding:3px 2px;border-bottom:1px solid var(--line);text-align:center;overflow-wrap:anywhere}td:first-child{text-align:left}
 details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-weight:600}
+.lines{display:flex;flex-direction:column;gap:6px}
+.line{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:4px;align-items:center;padding:6px;text-align:center}
+.line span{display:block;min-width:0}.line img{object-fit:cover!important}.line b,.line small{display:block;font-size:11px}
+.line .base{border-right:2px solid var(--gold);padding-right:4px}
+.line[aria-pressed="true"]{background:var(--card);color:var(--fg);border:2px solid var(--gold)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Figtree:wght@400;600&display=swap">
 </head>
@@ -49,16 +54,16 @@ details{border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;
 <main id="app"></main>
 <script>
 const A=[
-["🐭","Ratón","Rata","Rey Rata","Ardilla","Ratatösk",[4,4,8,5,4]],
-["🐸","Renacuajo","Rana venenosa","Basilisco","Sapo gigante","Sapo lunar",[4,6,5,6,4]],
-["🐜","Hormiga","Hormiga soldado","Mirmidón","Hormiga reina","Reina Colmena",[7,6,4,5,3]],
-["🐛","Oruga","Mariposa","Hada","Polilla","Mothman",[3,4,5,5,8]],
-["🕷️","Arañita","Tarántula","Aracne","Viuda negra","Jorogumo",[6,4,7,4,4]],
-["🦎","Lagartija","Iguana","Dragón","Cocodrilo","Leviatán",[5,7,5,5,3]],
-["🐣","Pollito","Gallo","Cocatriz","Águila","Fénix",[5,4,6,4,6]],
-["🐟","Pececito","Piraña","Kelpie","Tiburón","Megalodón",[6,5,5,6,3]],
-["🐱","Gatito","Pantera","Esfinge","Tigre","Tigre Blanco",[5,4,7,4,5]],
-["🐶","Cachorro","Lobo","Fenrir","Mastín","Cerbero",[7,5,4,5,4]]];
+["🐭","Ratón","Rata","Rey Rata","Ardilla","Ratatösk",[5,5,5,5,5]],
+["🐸","Renacuajo","Rana venenosa","Basilisco","Sapo gigante","Sapo lunar",[5,5,5,5,5]],
+["🐜","Hormiga","Hormiga soldado","Mirmidón","Hormiga reina","Reina Colmena",[5,5,5,5,5]],
+["🐛","Oruga","Mariposa","Hada","Polilla","Mothman",[5,5,5,5,5]],
+["🕷️","Arañita","Tarántula","Aracne","Viuda negra","Jorogumo",[5,5,5,5,5]],
+["🦎","Lagartija","Iguana","Dragón","Cocodrilo","Leviatán",[5,5,5,5,5]],
+["🐣","Pollito","Gallo","Cocatriz","Águila","Fénix",[5,5,5,5,5]],
+["🐟","Pececito","Piraña","Kelpie","Tiburón","Megalodón",[5,5,5,5,5]],
+["🐱","Gatito","Pantera","Esfinge","Tigre","Tigre Blanco",[5,5,5,5,5]],
+["🐶","Cachorro","Lobo","Fenrir","Mastín","Cerbero",[5,5,5,5,5]]];
 const ON=[0,8,9,4,5];
 const ATR=["Fuerza","Defensa","Destreza","Resistencia","Carisma"];
 const MENU=["Novedades","Visión general","Mensajes","Guarida","Ciudad","Caza","Evolución","Tienda del brujo","Clan","Amigos","Notas","Estadísticas","Opciones","Foro","Clasificación","Buscar","Soporte","Salir"];
@@ -76,6 +81,9 @@ let S={sel:0,name:"",on:false,page:"Visión general",atr:null,...NEW()};
 try{const d=JSON.parse(localStorage.getItem("evo1"));if(d&&A[d.sel])S={...S,...d,st:{...S.st,...d.st}}}catch(e){}
 if(!ON.includes(S.sel)){S.sel=0;S.on=false}
 if(S.rival&&!ON.includes(S.rival.sel))S.rival=null;
+// Partidas anteriores: conserva los puntos comprados y parte de 5
+if(S.atr&&!S.base5){const O=[[4,4,8,5,4],[4,6,5,6,4],[7,6,4,5,3],[3,4,5,5,8],[6,4,7,4,4],[5,7,5,5,3],[5,4,6,4,6],[6,5,5,6,3],[5,4,7,4,5],[7,5,4,5,4]];S.atr=S.atr.map((v,i)=>5+v-O[S.sel][i]);S.rival=null;S.hp=null}
+S.base5=true;
 const save=()=>{try{localStorage.setItem("evo1",JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const price=i=>Math.floor(Math.pow(S.atr[i]-A[S.sel][6][i]+1,2.4));
@@ -145,8 +153,8 @@ return IMG[sel]?`<img src="${IMG[sel][stage(lv)]}" alt="${f[1]}" style="display:
 function create(){
 const a=A[S.sel];
 return `<header><h1>Elige tu animal</h1><p class="mut">Tú eres el entrenador y lo llevas de la mano.</p></header>
-<div class="animals">${ON.map(i=>{const x=A[i];return `<button data-sel="${i}" aria-pressed="${i==S.sel}"><span>${IMG[i]?pic(i,1,34):x[0]}</span>${x[1]}</button>`}).join("")}</div>
-<section class="card"><h2>${a[0]} ${a[1]}</h2><p class="mut">${ATR.map((n,i)=>n+" "+a[6][i]).join(" · ")}</p>${paths(S.sel)}</section>
+<div class="lines">${ON.map(i=>`<button class="line" data-sel="${i}" aria-pressed="${i==S.sel}" aria-label="${A[i][1]} y sus evoluciones"><span class="base">${pic(i,1,72)}<b>${A[i][1]}</b></span>${STAGE.slice(1).map(l=>`<span>${pic(i,l,70)}<small>Nv ${l}</small></span>`).join("")}</button>`).join("")}</div>
+<section class="card"><h2>${a[0]} ${a[1]}</h2><p class="mut">Todos comienzan con 5 en fuerza, defensa, destreza, resistencia y carisma.</p>${paths(S.sel)}</section>
 <label for="nm">Nombre del entrenador</label><input id="nm" maxlength="18" value="${esc(S.name)}" placeholder="Escribe tu nombre">
 <button class="main" data-go>Comenzar</button>`}
 function screen(){
@@ -156,7 +164,7 @@ if(p=="Visión general"){const lv=level(),next=5*lv*lv;return `${pic(S.sel,lv,18
 ${ATR.map((n,i)=>{const c=price(i);return `<div class="row"><div><b>${n}</b> ${S.atr[i]}</div><button data-buy="${i}" ${c>S.gold?"disabled":""}>Subir por ${nf(c)} de oro</button></div>`}).join("")}
 <p class="mut">Resistencia y carisma todavía no cambian nada.</p>
 <h3>Botones de prueba</h3><button data-gold>Sumar 500 de oro</button><button data-lv ${lv>=150?"disabled":""}>Saltar a la siguiente evolución</button><button data-fill>Llenar energía y sangre</button>`}
-if(p=="Novedades")return `<h3>Cambio: quedan 5 animales</h3><p>Ratón, Gatito, Cachorro, Arañita y Lagartija.</p><h3>Cambio: una sola evolución</h3><p>Sin fusiones ni ramas. Formas en los niveles 16, 41, 76 y 150. Los 5 animales ya tienen sus 5 figuras.</p><h3>27 de diciembre de 2026: etapa 2</h3><p>Cacería, peleas contra rivales de la computadora, niveles, piedras y evolución.</p><h3>Etapa 1</h3><p>10 animales, sus ramas de evolución y los menús.</p>`;
+if(p=="Novedades")return `<h3>Todo comienza en 5</h3><p>Los cinco animales empiezan con los mismos atributos.</p><h3>Nueva pantalla de elegir</h3><p>Cada animal a la izquierda y sus evoluciones hacia la derecha.</p><h3>Cambio: quedan 5 animales</h3><p>Ratón, Gatito, Cachorro, Arañita y Lagartija.</p><h3>Cambio: una sola evolución</h3><p>Sin fusiones ni ramas. Formas en los niveles 16, 41, 76 y 150. Los 5 animales ya tienen sus 5 figuras.</p><h3>27 de diciembre de 2026: etapa 2</h3><p>Cacería, peleas contra rivales de la computadora, niveles, piedras y evolución.</p><h3>Etapa 1</h3><p>10 animales, sus ramas de evolución y los menús.</p>`;
 if(p=="Ciudad")return CITY.map(c=>`<div class="row"><div><b>${c[0]}</b><p class="mut">${c[1]}</p></div>${c[0]=="El Manantial"?`<button data-heal ${hp()>=maxHp()?"disabled":""}>Curarse gratis</button>`:""}</div>`).join("");
 if(p=="Caza")return hunting();
 if(p=="Evolución")return paths(S.sel)+`<p class="mut">La última forma es la final. Después sigues subiendo de nivel sin límite.</p>`;
