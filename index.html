@@ -82,7 +82,7 @@ const TXT={
 "Clan":"Equipos de entrenadores.","Amigos":"Tu lista de amigos.","Notas":"Tus apuntes.",
 "Opciones":"Ajustes de la cuenta.","Foro":"Comunidad del juego.","Clasificación":"Ranking de entrenadores y clanes.",
 "Buscar":"Buscar a un entrenador por nombre.","Soporte":"Ayuda y reportes."};
-const NEW=()=>({gold:500,xp:0,hp:null,en:60,t:Date.now(),stones:0,toStone:8+rnd(3),st:{f:0,w:0,l:0,h:0,gw:0,gl:0},rival:null,last:null});
+const NEW=()=>({lv:1,gold:500,xp:0,hp:null,en:60,t:Date.now(),stones:0,toStone:8+rnd(3),st:{f:0,w:0,l:0,h:0,gw:0,gl:0},rival:null,last:null});
 const rnd=n=>Math.floor(Math.random()*n);
 let S={sel:0,name:"",on:false,page:"Visión general",atr:null,...NEW()};
 try{const d=JSON.parse(localStorage.getItem("evo1"));if(d&&A[d.sel])S={...S,...d,st:{...S.st,...d.st}}}catch(e){}
@@ -108,14 +108,17 @@ const paths=sel=>`<div class="path">${names(sel).map((n,i)=>i&&n==names(sel)[i-1
 const ZONES=[["Huerto","un gusano gordo",1,1,1,1],["Pantano","una libélula",1.5,1,1,5],["Bosque","un conejo",2,2,1,10],["Montaña","una cabra",3,2,1,15],["Volcán","una salamandra de fuego",6,3,2,25]];
 const WHO=["Mateo","Valeria","Bruno","Ximena","Iker","Renata","Dante","Camila","Leonel","Abril"];
 const level=()=>Math.floor(Math.sqrt(S.xp/5))+1;
+const maxEn=()=>60+3*(level()-1); // +5% de 60 por cada nivel
 const maxHp=()=>S.atr[1]*1000;
 const hp=()=>S.hp===null?maxHp():Math.min(S.hp,maxHp());
 const nf=n=>Math.round(n).toLocaleString("es-MX");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function form(sel,lv){const i=stage(lv);return [i?EM[sel]:A[sel][0],names(sel)[i]]}
 const me=()=>form(S.sel,level());
-function tick(){const m=Math.floor((Date.now()-S.t)/60000);if(m<1||!S.atr)return;
-S.en=Math.min(60,S.en+m);if(S.hp!==null){S.hp+=m*Math.ceil(maxHp()/30);if(S.hp>=maxHp())S.hp=null}S.t+=m*60000}
+function tick(){if(!S.atr)return;
+if(level()>S.lv){S.en=Math.min(maxEn(),S.en+3*(level()-S.lv));S.lv=level()}
+const m=Math.floor((Date.now()-S.t)/60000);if(m<1)return;
+S.en=Math.min(maxEn(),S.en+m);if(S.hp!==null){S.hp+=m*Math.ceil(maxHp()/30);if(S.hp>=maxHp())S.hp=null}S.t+=m*60000}
 function hunt(z){const [name,prey,mult,xp,cost,min]=ZONES[z];if(S.en<cost||level()<min)return;
 const gold=Math.round((10+level()*6)*mult*(.8+Math.random()*.4)),before=level();
 S.en-=cost;S.gold+=gold;S.xp+=xp;S.st.h++;S.st.gw+=gold;S.last={type:"hunt",z,prey,gold,xp,up:level()>before?level():0}}
@@ -133,7 +136,7 @@ if(win){S.gold+=loot;S.xp+=2;S.st.w++;S.st.gw+=loot}else{S.gold-=loot;S.st.l++;S
 let stone=false;if(--S.toStone<=0){S.stones++;S.toStone=8+rnd(3);stone=true}
 S.last={type:"fight",win,loot,stone,a,d,rounds,mine,his,who:r.who,atr,ratr:r.atr,lv:before,rlv:r.lv,hp0,hp1:hp(),rhp0,rhp1:Math.max(0,rhp0-a.total),up:level()>before?level():0};S.rival=null}
 function report(){const L=S.last;if(!L)return "";
-const up=L.up?`<p><b>¡Subiste a nivel ${L.up}!</b></p>`:"";
+const up=L.up?`<p><b>¡Subiste a nivel ${L.up}!</b> Tu energía también subió.</p>`:"";
 if(L.type=="hunt")return `<div class="card"><h3>Cacería en ${ZONES[L.z][0]}</h3><p>Atrapaste ${L.prey}.</p><p><b class="gold">${nf(L.gold)} de oro</b> y ${L.xp} de experiencia.</p>${up}<button class="main" data-hunt="${L.z}" ${S.en<ZONES[L.z][4]?"disabled":""}>Repetir (${ZONES[L.z][4]} de energía)</button></div>`;
 const row=(n,x,y)=>`<tr><td>${n}</td><td>${x}</td><td>${y}</td></tr>`;
 const cell=r=>`${r.hits}/${r.n} golpes<br>${nf(r.dmg)}${r.extra?"<br>golpe extra":""}`;
@@ -173,7 +176,7 @@ if(p=="Visión general"){const lv=level(),next=5*lv*lv;return `${pic(S.sel,lv,18
 ${ATR.map((n,i)=>{const c=price(i);return `<div class="stat"><div class="head"><b>${n}</b><button data-buy="${i}" ${c>S.gold?"disabled":""} aria-label="Subir ${n} por ${nf(c)} de oro">+1 por ${nf(c)} de oro</button></div>${bar(S.atr[i],Math.max(...S.atr)*1.15,nf(S.atr[i]))}</div>`}).join("")}
 <p class="mut">Resistencia y carisma todavía no cambian nada.</p>
 <h3>Botones de prueba</h3><button data-gold>Sumar 500 de oro</button><button data-lv ${lv>=150?"disabled":""}>Saltar a la siguiente evolución</button><button data-fill>Llenar energía y sangre</button>`}
-if(p=="Novedades")return `<h3>Barras</h3><p>Salud, experiencia y atributos ahora se ven en barras.</p><h3>Todo comienza en 5</h3><p>Los cinco animales empiezan con los mismos atributos.</p><h3>Nueva pantalla de elegir</h3><p>Cada animal a la izquierda y sus evoluciones hacia la derecha.</p><h3>Cambio: quedan 5 animales</h3><p>Ratón, Gatito, Cachorro, Arañita y Lagartija.</p><h3>Cambio: una sola evolución</h3><p>Sin fusiones ni ramas. Formas en los niveles 16, 41, 76 y 150. Los 5 animales ya tienen sus 5 figuras.</p><h3>27 de diciembre de 2026: etapa 2</h3><p>Cacería, peleas contra rivales de la computadora, niveles, piedras y evolución.</p><h3>Etapa 1</h3><p>10 animales, sus ramas de evolución y los menús.</p>`;
+if(p=="Novedades")return `<h3>Energía por nivel</h3><p>Cada nivel da 5% más de energía (3 puntos).</p><h3>Barras</h3><p>Salud, experiencia y atributos ahora se ven en barras.</p><h3>Todo comienza en 5</h3><p>Los cinco animales empiezan con los mismos atributos.</p><h3>Nueva pantalla de elegir</h3><p>Cada animal a la izquierda y sus evoluciones hacia la derecha.</p><h3>Cambio: quedan 5 animales</h3><p>Ratón, Gatito, Cachorro, Arañita y Lagartija.</p><h3>Cambio: una sola evolución</h3><p>Sin fusiones ni ramas. Formas en los niveles 16, 41, 76 y 150. Los 5 animales ya tienen sus 5 figuras.</p><h3>27 de diciembre de 2026: etapa 2</h3><p>Cacería, peleas contra rivales de la computadora, niveles, piedras y evolución.</p><h3>Etapa 1</h3><p>10 animales, sus ramas de evolución y los menús.</p>`;
 if(p=="Ciudad")return CITY.map(c=>`<div class="row"><div><b>${c[0]}</b><p class="mut">${c[1]}</p></div>${c[0]=="El Manantial"?`<button data-heal ${hp()>=maxHp()?"disabled":""}>Curarse gratis</button>`:""}</div>`).join("");
 if(p=="Caza")return hunting();
 if(p=="Evolución")return paths(S.sel)+`<p class="mut">La última forma es la final. Después sigues subiendo de nivel sin límite.</p>`;
@@ -184,7 +187,7 @@ function game(){
 const a=me();
 return `<header><h1 style="display:flex;justify-content:center;align-items:center;gap:8px"><span style="flex:none">${pic(S.sel,level(),44)}</span>${a[1]}</h1></header>
 <div class="layout"><nav aria-label="Menú">${MENU.map(m=>`<button class="${["Tienda del brujo","Opciones","Salir"].includes(m)?"gap":""}" data-page="${m}" aria-pressed="${m==S.page}">${m}</button>`).join("")}</nav>
-<div class="center"><div class="res"><span>Nivel ${level()}</span><span class="gold">${nf(S.gold)} de oro</span><span>Sangre ${nf(hp())}/${nf(maxHp())}</span><span>Energía ${S.en}/60</span><span>Piedras ${S.stones}</span></div>
+<div class="center"><div class="res"><span>Nivel ${level()}</span><span class="gold">${nf(S.gold)} de oro</span><span>Sangre ${nf(hp())}/${nf(maxHp())}</span><span>Energía ${S.en}/${maxEn()}</span><span>Piedras ${S.stones}</span></div>
 <section class="card" id="scr"><h2>${S.page}</h2>${screen()}</section></div></div>`}
 const app=document.getElementById("app");
 function draw(){tick();app.innerHTML=S.on&&S.atr?game():create()}
@@ -197,7 +200,7 @@ if("page" in d){S.page=d.page;jump=true}
 if("buy" in d){const i=+d.buy,c=price(i);if(c<=S.gold){S.gold-=c;if(i==1&&S.hp!==null)S.hp+=1000;S.atr[i]++}}
 if("gold" in d)S.gold+=500;
 if("lv" in d){const n=STAGE[stage(level())+1];if(n)S.xp=5*(n-1)*(n-1)}
-if("fill" in d){S.en=60;S.hp=null}
+if("fill" in d){S.en=maxEn();S.hp=null}
 if("heal" in d)S.hp=null;
 if("hunt" in d){hunt(+d.hunt);jump=true}
 if("find" in d){findRival();jump=true}
